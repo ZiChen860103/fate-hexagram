@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>命卦計算器</title>
+
   <style>
     body {
       font-family: "Microsoft JhengHei", sans-serif;
@@ -14,6 +15,7 @@
       display: flex;
       justify-content: center;
     }
+
     .container {
       background: white;
       padding: 2em 3em;
@@ -22,15 +24,18 @@
       max-width: 400px;
       width: 100%;
     }
+
     h1 {
       text-align: center;
       color: #1e88e5;
     }
+
     label {
       margin-top: 1em;
       display: block;
       font-weight: bold;
     }
+
     input, select {
       width: 100%;
       box-sizing: border-box;
@@ -40,6 +45,7 @@
       border-radius: 6px;
       font-size: 1em;
     }
+
     button {
       margin-top: 1.5em;
       padding: 0.6em;
@@ -52,15 +58,30 @@
       cursor: pointer;
       transition: background 0.3s ease;
     }
+
     button:hover {
       background: #1565c0;
     }
+
     button:disabled {
       background: #90a4ae;
       cursor: wait;
     }
+
+    /* 立春提示區：固定高度，不因內容有無而移動 */
+    .lichun-info {
+      font-size: 12px;
+      color: #666;
+      margin-top: 6px;
+      margin-bottom: 10px;
+      padding-left: 4px;
+      height: 18px;
+      line-height: 18px;
+      box-sizing: border-box;
+    }
+
     .result {
-      margin-top: 2em;
+      margin-top: 0;
       font-weight: bold;
       white-space: pre-line;
       background: #e3f2fd;
@@ -72,7 +93,9 @@
 </head>
 
 <body>
+
   <div class="container">
+
     <h1>命卦計算器</h1>
 
     <label for="birthday">出生日期：</label>
@@ -88,14 +111,19 @@
       計算命卦
     </button>
 
+    <!-- 立春時間固定顯示位置 -->
+    <div class="lichun-info" id="lichunInfo"></div>
+
     <div class="result" id="result"></div>
+
   </div>
+
 
 <script>
 
-// ==============================
-// 線上 API：取得立春資料
-// ==============================
+// ========================================
+// 1. 線上 API：取得立春日期及時間
+// ========================================
 
 async function getLichunInfo(year) {
 
@@ -105,7 +133,7 @@ async function getLichunInfo(year) {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error('API 連線失敗');
+    throw new Error('立春 API 連線失敗');
   }
 
   const json = await response.json();
@@ -120,7 +148,9 @@ async function getLichunInfo(year) {
 
   const time = json.data[0].jq_time;
 
-  // 解析 API 回傳的中文日期時間
+  // 解析 API 回傳格式：
+  // 2022年2月4日4時50分54秒
+
   const match = time.match(
     /(\d{4})年(\d{1,2})月(\d{1,2})日(\d{1,2})時(\d{1,2})分(\d{1,2})秒/
   );
@@ -131,9 +161,11 @@ async function getLichunInfo(year) {
 
   const [, y, m, d, h, min, s] = match;
 
+  // 標準日期格式
   const date =
     `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
 
+  // 顯示用時間
   const displayTime =
     `${y} 年 ${Number(m)} 月 ${Number(d)} 日 ` +
     `${h.padStart(2, '0')}:${min.padStart(2, '0')}:${s.padStart(2, '0')}`;
@@ -145,9 +177,9 @@ async function getLichunInfo(year) {
 }
 
 
-// ==============================
-// 命卦資料
-// ==============================
+// ========================================
+// 2. 命卦對照表
+// ========================================
 
 const kuaMap = {
   1: '坎卦',
@@ -164,21 +196,65 @@ const kuaMap = {
   9: '離卦'
 };
 
+
+// ========================================
+// 3. 吉方對照表
+// ========================================
+
 const directions = {
-  坎卦: { 生氣: '巽', 天醫: '震', 延年: '離' },
-  坤卦: { 生氣: '艮', 天醫: '兌', 延年: '乾' },
-  震卦: { 生氣: '離', 天醫: '坎', 延年: '巽' },
-  巽卦: { 生氣: '坎', 天醫: '離', 延年: '震' },
-  乾卦: { 生氣: '兌', 天醫: '艮', 延年: '坤' },
-  兌卦: { 生氣: '乾', 天醫: '坤', 延年: '艮' },
-  艮卦: { 生氣: '坤', 天醫: '乾', 延年: '兌' },
-  離卦: { 生氣: '震', 天醫: '巽', 延年: '坎' }
+  坎卦: {
+    生氣: '巽',
+    天醫: '震',
+    延年: '離'
+  },
+
+  坤卦: {
+    生氣: '艮',
+    天醫: '兌',
+    延年: '乾'
+  },
+
+  震卦: {
+    生氣: '離',
+    天醫: '坎',
+    延年: '巽'
+  },
+
+  巽卦: {
+    生氣: '坎',
+    天醫: '離',
+    延年: '震'
+  },
+
+  乾卦: {
+    生氣: '兌',
+    天醫: '艮',
+    延年: '坤'
+  },
+
+  兌卦: {
+    生氣: '乾',
+    天醫: '坤',
+    延年: '艮'
+  },
+
+  艮卦: {
+    生氣: '坤',
+    天醫: '乾',
+    延年: '兌'
+  },
+
+  離卦: {
+    生氣: '震',
+    天醫: '巽',
+    延年: '坎'
+  }
 };
 
 
-// ==============================
-// 豐盛卦對照
-// ==============================
+// ========================================
+// 4. 豐盛卦對照表
+// ========================================
 
 const abundanceMap = {
   震卦: '雷火豐',
@@ -192,11 +268,12 @@ const abundanceMap = {
 };
 
 
-// ==============================
-// 生肖計算
-// ==============================
+// ========================================
+// 5. 生肖計算
+// ========================================
 
 // 以 0 為猴，1 為雞，依此類推
+
 const zodiacList = [
   '猴', '雞', '狗', '豬',
   '鼠', '牛', '虎', '兔',
@@ -208,9 +285,9 @@ function getZodiac(year) {
 }
 
 
-// ==============================
-// 日柱天干計算
-// ==============================
+// ========================================
+// 6. 日柱天干計算
+// ========================================
 
 function getDayStem(dateStr) {
 
@@ -219,11 +296,15 @@ function getDayStem(dateStr) {
     '己', '庚', '辛', '壬', '癸'
   ];
 
+  // 拆解出生日期
   const [year, month, day] =
     dateStr.split('-').map(Number);
 
+  // 計算儒略日數 JDN
   const a = Math.floor((14 - month) / 12);
+
   const y = year + 4800 - a;
+
   const m = month + 12 * a - 3;
 
   const jdn =
@@ -235,15 +316,16 @@ function getDayStem(dateStr) {
     Math.floor(y / 400) -
     32045;
 
+  // 對應十天干
   const stemIndex = (jdn + 9) % 10;
 
   return stems[stemIndex];
 }
 
 
-// ==============================
-// 命卦計算主程式
-// ==============================
+// ========================================
+// 7. 命卦計算主程式
+// ========================================
 
 async function calculateMingua() {
 
@@ -256,56 +338,109 @@ async function calculateMingua() {
   const resultDiv =
     document.getElementById('result');
 
+  const lichunInfo =
+    document.getElementById('lichunInfo');
+
   const button =
     document.getElementById('calculateBtn');
 
-  // 檢查日期
+
+  // 檢查是否有輸入出生日期
+
   if (!birthStr) {
     resultDiv.innerText = '請輸入出生日期';
+    lichunInfo.innerText = '';
     return;
   }
 
+
+  // 開始計算
+
   button.disabled = true;
   button.innerText = '計算中...';
+
   resultDiv.innerText = '正在取得立春資料...';
+
+  // 清除上一次的立春提示
+  // 保留固定高度
+
+  lichunInfo.innerText = '';
+
 
   try {
 
+    // ------------------------------
     // 取得出生年份
-    const birthYear = Number(birthStr.substring(0, 4));
+    // ------------------------------
 
-    // 向 API 取得該年的立春日期及時間
-    const lichun = await getLichunInfo(birthYear);
+    const birthYear =
+      Number(birthStr.substring(0, 4));
 
-    // 立春年份判斷
     let year = birthYear;
 
-    // 若生日早於立春日期，命卦與生肖屬前一年
+
+    // ------------------------------
+    // 線上取得立春資料
+    // ------------------------------
+
+    const lichun =
+      await getLichunInfo(birthYear);
+
+
+    // ------------------------------
+    // 判斷是否在立春之前
+    // ------------------------------
+
+    // 生日早於立春日期：
+    // 命卦與生肖屬前一年
+
     if (birthStr < lichun.date) {
       year -= 1;
     }
 
-    // 取得生肖
-    const zodiac = getZodiac(year);
 
+    // ------------------------------
+    // 計算生肖
+    // ------------------------------
+
+    const zodiac =
+      getZodiac(year);
+
+
+    // ------------------------------
     // 計算日柱天干
-    const dayStem = getDayStem(birthStr);
+    // ------------------------------
 
-    // ==========================
-    // 命卦算法
-    // ==========================
+    const dayStem =
+      getDayStem(birthStr);
+
+
+    // ------------------------------
+    // 命卦計算
+    // ------------------------------
 
     const y = year % 100;
 
     let remainder;
 
     if (year < 2000) {
+
       remainder =
-        gender === 'male' ? 100 - y : y + 5;
+        gender === 'male'
+          ? 100 - y
+          : y + 5;
+
     } else {
+
       remainder =
-        gender === 'male' ? 99 - y : y + 6;
+        gender === 'male'
+          ? 99 - y
+          : y + 6;
+
     }
+
+
+    // 對 9 取餘數
 
     remainder = remainder % 9;
 
@@ -313,21 +448,29 @@ async function calculateMingua() {
       remainder = 9;
     }
 
+
+    // ------------------------------
     // 取得命卦
+    // ------------------------------
+
     const kua =
       remainder === 5
         ? kuaMap[5][gender]
         : kuaMap[remainder];
 
+
     if (!kua || !directions[kua]) {
+
       resultDiv.innerText =
         `無法找到對應的吉方資料（命卦：${remainder}）。`;
+
       return;
     }
 
-    // ==========================
-    // 東四命 / 西四命
-    // ==========================
+
+    // ------------------------------
+    // 判斷東四命 / 西四命
+    // ------------------------------
 
     const eastGroup = [
       '坎卦', '離卦', '震卦', '巽卦'
@@ -340,38 +483,51 @@ async function calculateMingua() {
     let group = '';
 
     if (eastGroup.includes(kua)) {
+
       group = '東四命';
+
     } else if (westGroup.includes(kua)) {
+
       group = '西四命';
+
     }
 
-    // ==========================
-    // 吉方及豐盛卦
-    // ==========================
+
+    // ------------------------------
+    // 取得吉方及豐盛卦
+    // ------------------------------
 
     const dir = directions[kua];
 
     const abundance = abundanceMap[kua];
 
-    // ==========================
-    // 判斷是否為立春當天
-    // ==========================
 
-    let lichunDisplay = '';
+    // ------------------------------
+    // 判斷是否為立春當天
+    // ------------------------------
 
     if (birthStr === lichun.date) {
-      lichunDisplay =
-        `立春時間：${lichun.time}\n`;
+
+      lichunInfo.innerText =
+        `立春時間：${lichun.time}`;
+
+    } else {
+
+      // 非立春當天保持空白
+      // CSS 固定高度，因此結果位置不變
+
+      lichunInfo.innerText = '';
+
     }
 
-    // ==========================
+
+    // ------------------------------
     // 顯示計算結果
-    // ==========================
+    // ------------------------------
 
     resultDiv.innerText =
       `生肖：${zodiac}
 日柱天干：${dayStem}
-${lichunDisplay}
 命卦：${group}-${kua}
 豐盛卦：${abundance}
 天醫：${dir.天醫}
@@ -380,19 +536,27 @@ ${lichunDisplay}
 
   } catch (error) {
 
+    // API 或計算錯誤
+
     resultDiv.innerText =
       `計算失敗：${error.message}\n請稍後再試。`;
+
+    lichunInfo.innerText = '';
 
     console.error(error);
 
   } finally {
 
+    // 恢復按鈕
+
     button.disabled = false;
     button.innerText = '計算命卦';
 
   }
+
 }
 
 </script>
+
 </body>
 </html>
