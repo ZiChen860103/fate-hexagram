@@ -759,19 +759,24 @@ async function calculateMingua() {
     // 立春時間顯示
     // ------------------------------
 
-    if (
-      lichun &&
-      birthStr === lichun.date
-    ) {
 
-      lichunInfo.innerText =
-        `立春時間：${lichun.displayTime}`;
+// 立春資訊顯示
 
-    } else {
+if (birthStr === lichunDate) {
 
-      lichunInfo.innerText = "";
+  if (lichun) {
+    // API 成功：顯示完整立春時間
+    lichunInfo.innerText =
+      `立春時間：${lichun.displayTime}`;
+  } else {
+    // API 失敗：至少顯示立春日期
+    lichunInfo.innerText =
+      `立春日期：${lichunDate}（時間資料暫時無法取得）`;
+  }
 
-    }
+} else {
+  lichunInfo.innerText = "";
+}
 
 
     // ------------------------------
