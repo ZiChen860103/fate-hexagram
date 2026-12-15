@@ -1,54 +1,48 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>命卦計算器</title>
-
   <style>
+    * { box-sizing: border-box; }
     body {
       font-family: "Microsoft JhengHei", sans-serif;
       background: linear-gradient(to bottom right, #f0f9ff, #dff2ff);
       color: #333;
-      padding: 2em;
+      padding: 2em 1em;
       display: flex;
       justify-content: center;
+      margin: 0;
+      min-height: 100vh;
     }
-
     .container {
       background: white;
       padding: 2em 3em;
       border-radius: 12px;
       box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-      max-width: 400px;
+      max-width: 500px;
       width: 100%;
+      height: fit-content;
     }
-
-    h1 {
-      text-align: center;
-      color: #1e88e5;
-    }
-
+    h1 { text-align: center; color: #1e88e5; }
     label {
       margin-top: 1em;
       display: block;
       font-weight: bold;
     }
-
     input, select {
       width: 100%;
-      box-sizing: border-box;
-      padding: 0.5em;
+      padding: 0.6em;
       margin-top: 0.5em;
       border: 1px solid #ccc;
       border-radius: 6px;
       font-size: 1em;
+      background: #fff;
     }
-
     button {
       margin-top: 1.5em;
-      padding: 0.6em;
+      padding: 0.7em;
       width: 100%;
       font-size: 1.1em;
       background: #1e88e5;
@@ -58,29 +52,17 @@
       cursor: pointer;
       transition: background 0.3s ease;
     }
-
-    button:hover {
-      background: #1565c0;
-    }
-
-    button:disabled {
-      background: #90a4ae;
-      cursor: wait;
-    }
-
-    /* 立春時間固定位置 */
-
+    button:hover { background: #1565c0; }
+    button:disabled { background: #90a4ae; cursor: wait; }
     .lichun-info {
       font-size: 12px;
-      color: #666;
-      margin-top: 6px;
+      color: #555;
+      margin-top: 10px;
       margin-bottom: 10px;
-      padding-left: 4px;
-      height: 18px;
-      line-height: 18px;
-      box-sizing: border-box;
+      min-height: 18px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
     }
-
     .result {
       margin-top: 0;
       font-weight: bold;
@@ -89,26 +71,31 @@
       padding: 1em;
       border-radius: 6px;
       line-height: 1.8;
+      min-height: 40px;
     }
-
+    .notice {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      background: #fff8e1;
+      color: #795548;
+      font-size: 12px;
+      line-height: 1.6;
+    }
     .data-credit {
       margin-top: 12px;
       font-size: 10px;
       color: #999;
       text-align: center;
     }
-
-    .data-credit a {
-      color: #777;
+    .data-credit a { color: #777; }
+    @media (max-width: 520px) {
+      .container { padding: 1.5em 1.2em; }
     }
-
   </style>
 </head>
-
 <body>
-
 <div class="container">
-
   <h1>命卦計算器</h1>
 
   <label for="birthday">出生日期：</label>
@@ -120,382 +107,290 @@
     <option value="female">女性</option>
   </select>
 
-  <button id="calculateBtn" onclick="calculateMingua()">
-    計算命卦
-  </button>
+  <button id="calculateBtn" type="button">計算命卦</button>
 
-  <div class="lichun-info" id="lichunInfo"></div>
+  <div class="lichun-info" id="lichunInfo" aria-live="polite"></div>
+  <div class="result" id="result" aria-live="polite"></div>
 
-  <div class="result" id="result"></div>
+  <div class="notice">
+    立春資料來源：便民查詢網。若網站無法讀取，程式會嘗試本機備援資料。
+    日期型備援不含精確時刻；若出生日期正好是立春當天，應以精確交節時間確認年份。
+  </div>
 
   <div class="data-credit">
     節氣資料：
-    <a href="https://koyomidays.com/" target="_blank">
-      Koyomi Days
-    </a>（CC BY 4.0）
+    <a href="https://jieqi.bmcx.com/" target="_blank" rel="noopener noreferrer">便民查詢網</a>
   </div>
-
 </div>
 
-
 <script>
+"use strict";
 
-// ========================================
-// 1. 原始立春日期備援表
-// ========================================
-
-// 當線上 API 失效時，仍可使用原本的立春日期
-// 日期沿用原始命卦計算器資料
+// =====================================================
+// 1. 本機備援資料
+//    注意：原始日期表只有「日期」，不代表精確交節時間。
+// =====================================================
 
 const lichunDates = {
-
-1925:"02-04",1926:"02-04",1927:"02-04",
-1928:"02-05",1929:"02-04",1930:"02-04",
-1931:"02-04",1932:"02-05",1933:"02-04",
-1934:"02-04",1935:"02-04",1936:"02-05",
-1937:"02-04",1938:"02-04",1939:"02-04",
-1940:"02-05",1941:"02-04",1942:"02-04",
-1943:"02-04",1944:"02-05",1945:"02-04",
-1946:"02-04",1947:"02-04",1948:"02-05",
-1949:"02-04",1950:"02-04",1951:"02-04",
-1952:"02-05",1953:"02-04",1954:"02-04",
-1955:"02-04",1956:"02-05",1957:"02-04",
-1958:"02-04",1959:"02-04",1960:"02-05",
-1961:"02-04",1962:"02-04",1963:"02-04",
-1964:"02-05",1965:"02-04",1966:"02-04",
-1967:"02-04",1968:"02-05",1969:"02-04",
-1970:"02-04",1971:"02-04",1972:"02-05",
-1973:"02-04",1974:"02-04",1975:"02-04",
-1976:"02-05",1977:"02-04",1978:"02-04",
-1979:"02-04",1980:"02-05",1981:"02-04",
-1982:"02-04",1983:"02-04",1984:"02-05",
-1985:"02-04",1986:"02-04",1987:"02-04",
-1988:"02-04",1989:"02-04",1990:"02-04",
-1991:"02-04",1992:"02-04",1993:"02-04",
-1994:"02-04",1995:"02-04",1996:"02-04",
-1997:"02-04",1998:"02-04",1999:"02-04",
-2000:"02-04",2001:"02-04",2002:"02-04",
-2003:"02-04",2004:"02-04",2005:"02-04",
-2006:"02-04",2007:"02-04",2008:"02-04",
-2009:"02-04",2010:"02-04",2011:"02-04",
-2012:"02-04",2013:"02-04",2014:"02-04",
-2015:"02-04",2016:"02-04",2017:"02-03",
-2018:"02-04",2019:"02-04",2020:"02-04",
-2021:"02-03",2022:"02-04",2023:"02-04",
-2024:"02-04",2025:"02-03",2026:"02-04",
-2027:"02-04",2028:"02-04",2029:"02-03",
-2030:"02-04"
-
+  1925:"02-04",1926:"02-04",1927:"02-04",
+  1928:"02-05",1929:"02-04",1930:"02-04",
+  1931:"02-04",1932:"02-05",1933:"02-04",
+  1934:"02-04",1935:"02-04",1936:"02-05",
+  1937:"02-04",1938:"02-04",1939:"02-04",
+  1940:"02-05",1941:"02-04",1942:"02-04",
+  1943:"02-04",1944:"02-05",1945:"02-04",
+  1946:"02-04",1947:"02-04",1948:"02-05",
+  1949:"02-04",1950:"02-04",1951:"02-04",
+  1952:"02-05",1953:"02-04",1954:"02-04",
+  1955:"02-04",1956:"02-05",1957:"02-04",
+  1958:"02-04",1959:"02-04",1960:"02-05",
+  1961:"02-04",1962:"02-04",1963:"02-04",
+  1964:"02-05",1965:"02-04",1966:"02-04",
+  1967:"02-04",1968:"02-05",1969:"02-04",
+  1970:"02-04",1971:"02-04",1972:"02-05",
+  1973:"02-04",1974:"02-04",1975:"02-04",
+  1976:"02-05",1977:"02-04",1978:"02-04",
+  1979:"02-04",1980:"02-05",1981:"02-04",
+  1982:"02-04",1983:"02-04",1984:"02-05",
+  1985:"02-04",1986:"02-04",1987:"02-04",
+  1988:"02-04",1989:"02-04",1990:"02-04",
+  1991:"02-04",1992:"02-04",1993:"02-04",
+  1994:"02-04",1995:"02-04",1996:"02-04",
+  1997:"02-04",1998:"02-04",1999:"02-04",
+  2000:"02-04",2001:"02-04",2002:"02-04",
+  2003:"02-04",2004:"02-04",2005:"02-04",
+  2006:"02-04",2007:"02-04",2008:"02-04",
+  2009:"02-04",2010:"02-04",2011:"02-04",
+  2012:"02-04",2013:"02-04",2014:"02-04",
+  2015:"02-04",2016:"02-04",2017:"02-03",
+  2018:"02-04",2019:"02-04",2020:"02-04",
+  2021:"02-03",2022:"02-04",2023:"02-04",
+  2024:"02-04",2025:"02-03",2026:"02-04",
+  2027:"02-04",2028:"02-04",2029:"02-03",
+  2030:"02-04"
 };
 
+// 目前已知的精確歷史時間備援。
+// 2002 年時間依使用者提供的查詢結果：台灣/北京時間 08:24:05。
+const lichunFallbackTimes = {
+  2002: "2002-02-04T08:24:05+08:00"
+};
 
-// ========================================
-// 2. API 請求函式
-// ========================================
+// =====================================================
+// 2. 共用工具
+// =====================================================
 
-async function fetchJSON(url, timeout = 8000) {
-
+async function fetchText(url, timeout = 10000) {
   const controller = new AbortController();
-
-  const timer = setTimeout(
-    () => controller.abort(),
-    timeout
-  );
+  const timer = setTimeout(() => controller.abort(), timeout);
 
   try {
-
     const response = await fetch(url, {
       method: "GET",
       signal: controller.signal,
       cache: "no-store"
     });
-
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
-    }
-
-    return await response.json();
-
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return await response.text();
   } finally {
-
     clearTimeout(timer);
-
   }
-
 }
 
+function formatTaipeiDateTime(date) {
+  const parts = new Intl.DateTimeFormat("zh-TW", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
 
-// ========================================
-// 3. 時間解析
-// ========================================
+  const get = type => parts.find(p => p.type === type).value;
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    displayTime:
+      `${get("year")} 年 ${Number(get("month"))} 月 ${Number(get("day"))} 日 ` +
+      `${get("hour")}:${get("minute")}:${get("second")}`
+  };
+}
 
-function parseLichunTime(iso, source) {
-
+function parseIsoLichun(iso, source) {
   const date = new Date(iso);
-
-  if (isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime())) {
     throw new Error("立春時間格式錯誤");
   }
-
-  // 明確轉換為台灣 UTC+8 時間
-
-  const parts = new Intl.DateTimeFormat(
-    "en-CA",
-    {
-      timeZone: "Asia/Taipei",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }
-  ).formatToParts(date);
-
-  const getPart = type =>
-    parts.find(p => p.type === type).value;
-
-  const y = getPart("year");
-  const m = getPart("month");
-  const d = getPart("day");
-
-  const timeParts = new Intl.DateTimeFormat(
-    "en-GB",
-    {
-      timeZone: "Asia/Taipei",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23"
-    }
-  ).formatToParts(date);
-
-  const getTime = type =>
-    timeParts.find(p => p.type === type).value;
-
-  const h = getTime("hour");
-  const min = getTime("minute");
-  const s = getTime("second");
-
-  return {
-    date: `${y}-${m}-${d}`,
-    displayTime:
-      `${y} 年 ${Number(m)} 月 ${Number(d)} 日 ` +
-      `${h}:${min}:${s}`,
-    source
-  };
-
+  return { ...formatTaipeiDateTime(date), timestamp: date.getTime(), source };
 }
 
+// =====================================================
+// 3. 解析便民查詢網 HTML
+//    解析日期與時間文字；網站若更改版面或文字格式，需調整此處。
+// =====================================================
 
-// ========================================
-// 4. 第一來源：Koyomi Days
-// ========================================
+function extractLichunFromHtml(html, year) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const text = (doc.body ? doc.body.innerText : doc.documentElement.textContent)
+    .replace(/\s+/g, " ")
+    .trim();
 
-async function fetchKoyomi(year) {
-
-  if (year < 2020 || year > 2035) {
-    throw new Error("超出資料年份範圍");
-  }
-
-  const url =
-    `https://koyomidays.com/data/solar-terms-${year}.json`;
-
-  const json = await fetchJSON(url);
-
-  if (!Array.isArray(json.items)) {
-    throw new Error("資料格式錯誤");
-  }
-
-  const item = json.items.find(
-    x => x.term_slug === "lichun"
-  );
-
-  if (!item || !item.cst_iso) {
-    throw new Error("找不到立春資料");
-  }
-
-  return parseLichunTime(
-    item.cst_iso,
-    "Koyomi Days"
-  );
-
-}
-
-
-// ========================================
-// 5. 第二來源：原始星辰 API
-// ========================================
-
-async function fetchPrimaryAPI(year) {
-
-  const url =
-    `https://collect.xmwxxc.com/collect/solar_terms?name=立春&year=${year}`;
-
-  const json = await fetchJSON(url);
-
-  if (
-    json.code !== 1 ||
-    !json.data ||
-    !json.data.length
-  ) {
-    throw new Error("API 沒有回傳立春資料");
-  }
-
-  const time = json.data[0].jq_time;
-
-  const match = time.match(
-    /(\d{4})年(\d{1,2})月(\d{1,2})日(\d{1,2})時(\d{1,2})分(\d{1,2})秒/
-  );
-
-  if (!match) {
-    throw new Error("時間格式錯誤");
-  }
-
-  const [, y, m, d, h, min, s] = match;
-
-  return {
-    date:
-      `${y}-${m.padStart(2,"0")}-${d.padStart(2,"0")}`,
-
-    displayTime:
-      `${y} 年 ${Number(m)} 月 ${Number(d)} 日 ` +
-      `${h.padStart(2,"0")}:` +
-      `${min.padStart(2,"0")}:` +
-      `${s.padStart(2,"0")}`,
-
-    source: "星辰 API"
-  };
-
-}
-
-
-// ========================================
-// 6. 取得立春資料
-// ========================================
-
-async function getLichunInfo(year) {
-
-  const sources = [
-    fetchKoyomi,
-    fetchPrimaryAPI
+  // 支援：2002年2月4日 08:24:05、2002年2月4日08時24分05秒
+  // 以及 2002-02-04 08:24:05 等常見格式。
+  const datePatterns = [
+    new RegExp(`${year}\\s*年\\s*(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*日`),
+    new RegExp(`${year}[-/.](\\d{1,2})[-/.](\\d{1,2})`)
   ];
 
-  for (const source of sources) {
-
-    try {
-
-      const result = await source(year);
-
-      console.log(
-        "立春 API 成功：",
-        result.source
-      );
-
-      return result;
-
-    } catch (error) {
-
-      console.warn(
-        "立春 API 失敗：",
-        error.message
-      );
-
+  let dateMatch = null;
+  let dateIndex = -1;
+  for (const pattern of datePatterns) {
+    const match = pattern.exec(text);
+    if (match) {
+      dateMatch = match;
+      dateIndex = match.index;
+      break;
     }
-
+  }
+  if (!dateMatch) {
+    throw new Error("網頁中找不到 " + year + " 年立春日期");
   }
 
-  // API 全部失敗時，不中斷命卦計算
+  const month = Number(dateMatch[1]);
+  const day = Number(dateMatch[2]);
+  const nearbyText = text.slice(dateIndex, dateIndex + 180);
 
-  return null;
+  let timeMatch =
+    nearbyText.match(/(\d{1,2})\s*[:：]\s*(\d{1,2})(?:\s*[:：]\s*(\d{1,2}))?/) ||
+    nearbyText.match(/(\d{1,2})\s*時\s*(\d{1,2})\s*分(?:\s*(\d{1,2})\s*秒)?/);
 
+  // 若日期附近沒有時間，再從整頁找「立春」附近的時間。
+  if (!timeMatch) {
+    const lichunIndex = text.indexOf("立春");
+    if (lichunIndex >= 0) {
+      const section = text.slice(lichunIndex, lichunIndex + 250);
+      timeMatch =
+        section.match(/(\d{1,2})\s*[:：]\s*(\d{1,2})(?:\s*[:：]\s*(\d{1,2}))?/) ||
+        section.match(/(\d{1,2})\s*時\s*(\d{1,2})\s*分(?:\s*(\d{1,2})\s*秒)?/);
+    }
+  }
+
+  if (!timeMatch) {
+    throw new Error("已找到立春日期，但找不到可辨識的交節時間");
+  }
+
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  const second = Number(timeMatch[3] || 0);
+
+  if (
+    month < 1 || month > 12 || day < 1 || day > 31 ||
+    hour > 23 || minute > 59 || second > 59
+  ) {
+    throw new Error("解析出的立春日期或時間不合理");
+  }
+
+  // 便民查詢網為中國大陸時間；中國標準時間與台灣時間同為 UTC+8。
+  const iso =
+    `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` +
+    `T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:` +
+    `${String(second).padStart(2, "0")}+08:00`;
+
+  return parseIsoLichun(iso, "便民查詢網");
 }
 
+async function fetchBmcx(year) {
+  const url = `https://jieqi.bmcx.com/${year}_lichun__jieqi/`;
 
-// ========================================
-// 7. 命卦對照表
-// ========================================
+  // 先嘗試直接讀取；若網站未開放 CORS，瀏覽器會拒絕。
+  try {
+    const html = await fetchText(url);
+    return extractLichunFromHtml(html, year);
+  } catch (directError) {
+    console.warn("便民查詢網直接讀取失敗：", directError.message);
+  }
+
+  // 再透過公開 CORS 代理讀取。代理可能限流或變更政策。
+  const proxyUrl =
+    "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+
+  const html = await fetchText(proxyUrl, 15000);
+  return extractLichunFromHtml(html, year);
+}
+
+// =====================================================
+// 4. 取得立春資料
+// =====================================================
+
+async function getLichunInfo(year) {
+  // 第一來源：使用者指定的便民查詢網
+  try {
+    const result = await fetchBmcx(year);
+    console.log("立春資料取得成功：", result.source);
+    return result;
+  } catch (error) {
+    console.warn("便民查詢網失敗：", error.message);
+  }
+
+  // 第二來源：精確時間備援
+  if (lichunFallbackTimes[year]) {
+    return parseIsoLichun(
+      lichunFallbackTimes[year],
+      "本機精確時間備援"
+    );
+  }
+
+  // 第三來源：只有日期的舊備援表
+  if (lichunDates[year]) {
+    return {
+      date: `${year}-${lichunDates[year]}`,
+      displayTime: "",
+      timestamp: null,
+      source: "本機日期備援（無精確時刻）"
+    };
+  }
+
+  return null;
+}
+
+// =====================================================
+// 5. 命卦對照表
+// =====================================================
 
 const kuaMap = {
-
   1: "坎卦",
   2: "坤卦",
   3: "震卦",
   4: "巽卦",
-
-  5: {
-    male: "坤卦",
-    female: "艮卦"
-  },
-
+  5: { male: "坤卦", female: "艮卦" },
   6: "乾卦",
   7: "兌卦",
   8: "艮卦",
   9: "離卦"
-
 };
 
-
-// ========================================
-// 8. 吉方對照表
-// ========================================
+// =====================================================
+// 6. 吉方對照表
+// =====================================================
 
 const directions = {
-
-  坎卦: {
-    生氣: "巽",
-    天醫: "震",
-    延年: "離"
-  },
-
-  坤卦: {
-    生氣: "艮",
-    天醫: "兌",
-    延年: "乾"
-  },
-
-  震卦: {
-    生氣: "離",
-    天醫: "坎",
-    延年: "巽"
-  },
-
-  巽卦: {
-    生氣: "坎",
-    天醫: "離",
-    延年: "震"
-  },
-
-  乾卦: {
-    生氣: "兌",
-    天醫: "艮",
-    延年: "坤"
-  },
-
-  兌卦: {
-    生氣: "乾",
-    天醫: "坤",
-    延年: "艮"
-  },
-
-  艮卦: {
-    生氣: "坤",
-    天醫: "乾",
-    延年: "兌"
-  },
-
-  離卦: {
-    生氣: "震",
-    天醫: "巽",
-    延年: "坎"
-  }
-
+  坎卦: { 生氣: "巽", 天醫: "震", 延年: "離" },
+  坤卦: { 生氣: "艮", 天醫: "兌", 延年: "乾" },
+  震卦: { 生氣: "離", 天醫: "坎", 延年: "巽" },
+  巽卦: { 生氣: "坎", 天醫: "離", 延年: "震" },
+  乾卦: { 生氣: "兌", 天醫: "艮", 延年: "坤" },
+  兌卦: { 生氣: "乾", 天醫: "坤", 延年: "艮" },
+  艮卦: { 生氣: "坤", 天醫: "乾", 延年: "兌" },
+  離卦: { 生氣: "震", 天醫: "巽", 延年: "坎" }
 };
 
-
-// ========================================
-// 9. 豐盛卦
-// ========================================
+// =====================================================
+// 7. 豐盛卦
+// =====================================================
 
 const abundanceMap = {
-
   震卦: "雷火豐",
   巽卦: "風雷益",
   離卦: "火天大有",
@@ -504,13 +399,11 @@ const abundanceMap = {
   坤卦: "地天泰",
   艮卦: "山天大畜",
   兌卦: "澤地萃"
-
 };
 
-
-// ========================================
-// 10. 生肖
-// ========================================
+// =====================================================
+// 8. 生肖
+// =====================================================
 
 const zodiacList = [
   "猴", "雞", "狗", "豬",
@@ -519,32 +412,22 @@ const zodiacList = [
 ];
 
 function getZodiac(year) {
-
-  return zodiacList[
-    ((year % 12) + 12) % 12
-  ];
-
+  return zodiacList[((year % 12) + 12) % 12];
 }
 
-
-// ========================================
-// 11. 日柱天干
-// ========================================
+// =====================================================
+// 9. 日柱天干
+// =====================================================
 
 function getDayStem(dateStr) {
-
   const stems = [
     "甲", "乙", "丙", "丁", "戊",
     "己", "庚", "辛", "壬", "癸"
   ];
 
-  const [year, month, day] =
-    dateStr.split("-").map(Number);
-
+  const [year, month, day] = dateStr.split("-").map(Number);
   const a = Math.floor((14 - month) / 12);
-
   const y = year + 4800 - a;
-
   const m = month + 12 * a - 3;
 
   const jdn =
@@ -557,260 +440,140 @@ function getDayStem(dateStr) {
     32045;
 
   return stems[(jdn + 9) % 10];
-
 }
 
-
-// ========================================
-// 12. 命卦計算主程式
-// ========================================
+// =====================================================
+// 10. 命卦計算主程式
+// =====================================================
 
 async function calculateMingua() {
-
-  const birthStr =
-    document.getElementById("birthday").value;
-
-  const gender =
-    document.getElementById("gender").value;
-
-  const resultDiv =
-    document.getElementById("result");
-
-  const lichunInfo =
-    document.getElementById("lichunInfo");
-
-  const button =
-    document.getElementById("calculateBtn");
-
-
-  // 檢查日期
+  const birthStr = document.getElementById("birthday").value;
+  const gender = document.getElementById("gender").value;
+  const resultDiv = document.getElementById("result");
+  const lichunInfo = document.getElementById("lichunInfo");
+  const button = document.getElementById("calculateBtn");
 
   if (!birthStr) {
-
     resultDiv.innerText = "請輸入出生日期";
-
     lichunInfo.innerText = "";
-
     return;
-
   }
 
-
   button.disabled = true;
-
   button.innerText = "計算中...";
-
   resultDiv.innerText = "正在計算...";
-
   lichunInfo.innerText = "";
 
-
   try {
+    const birthYear = Number(birthStr.slice(0, 4));
+    const lichun = await getLichunInfo(birthYear);
 
-    const birthYear =
-      Number(birthStr.substring(0, 4));
-
-
-    // ------------------------------
-    // 先使用原始立春日期表
-    // ------------------------------
-
-    let lichunDate = null;
-
-    if (lichunDates[birthYear]) {
-
-      lichunDate =
-        `${birthYear}-${lichunDates[birthYear]}`;
-
+    if (!lichun) {
+      throw new Error("找不到該年份的立春資料，請確認年份或補充備援資料。");
     }
 
-
-    // ------------------------------
-    // 獨立取得線上立春時間
-    // ------------------------------
-
-    const lichun =
-      await getLichunInfo(birthYear);
-
-
-    // 若 API 成功，使用 API 日期
-    // 若 API 失敗，使用原始日期表
-
-    if (lichun) {
-
-      lichunDate = lichun.date;
-
-    }
-
-
-    // ------------------------------
-    // 判斷命卦年份
-    // ------------------------------
-
+    // 以立春精確時刻判斷年份。
+    // 出生資料目前只有日期，沒有出生時分秒：
+    // 若生日不是立春當天，可直接用日期判斷；
+    // 若生日正好是立春當天，只有取得精確時間仍不足以判斷交節前後，
+    // 因為還需要使用者的出生時分秒。
     let year = birthYear;
+    let sameDayWithoutBirthTime = false;
 
-    if (lichunDate && birthStr < lichunDate) {
-
+    if (birthStr < lichun.date) {
       year -= 1;
-
+    } else if (birthStr === lichun.date) {
+      if (lichun.timestamp !== null) {
+        sameDayWithoutBirthTime = true;
+        // 沒有出生時分秒時，暫以立春當天已交節處理。
+        // 如需精確區分，應增加出生時間欄位。
+      } else {
+        sameDayWithoutBirthTime = true;
+      }
     }
-
-
-    // ------------------------------
-    // 生肖
-    // ------------------------------
 
     const zodiac = getZodiac(year);
-
-
-    // ------------------------------
-    // 日柱天干
-    // ------------------------------
-
     const dayStem = getDayStem(birthStr);
 
-
-    // ------------------------------
-    // 命卦算法
-    // ------------------------------
-
     const y = year % 100;
-
     let remainder;
 
     if (year < 2000) {
-
-      remainder =
-        gender === "male"
-          ? 100 - y
-          : y + 5;
-
+      remainder = gender === "male" ? 100 - y : y + 5;
     } else {
-
-      remainder =
-        gender === "male"
-          ? 99 - y
-          : y + 6;
-
+      remainder = gender === "male" ? 99 - y : y + 6;
     }
 
     remainder = remainder % 9;
+    if (remainder === 0) remainder = 9;
 
-    if (remainder === 0) {
-      remainder = 9;
-    }
-
-
-    // ------------------------------
-    // 取得命卦
-    // ------------------------------
-
-    const kua =
-      remainder === 5
-        ? kuaMap[5][gender]
-        : kuaMap[remainder];
-
+    const kua = remainder === 5
+      ? kuaMap[5][gender]
+      : kuaMap[remainder];
 
     if (!kua || !directions[kua]) {
-
-      resultDiv.innerText =
-        `無法找到對應的吉方資料（命卦：${remainder}）。`;
-
-      return;
-
+      throw new Error(`無法找到對應的吉方資料（命卦：${remainder}）。`);
     }
 
-
-    // ------------------------------
-    // 東四命 / 西四命
-    // ------------------------------
-
-    const eastGroup = [
-      "坎卦", "離卦", "震卦", "巽卦"
-    ];
-
-    const westGroup = [
-      "乾卦", "坤卦", "艮卦", "兌卦"
-    ];
+    const eastGroup = ["坎卦", "離卦", "震卦", "巽卦"];
+    const westGroup = ["乾卦", "坤卦", "艮卦", "兌卦"];
 
     let group = "";
-
-    if (eastGroup.includes(kua)) {
-
-      group = "東四命";
-
-    } else if (westGroup.includes(kua)) {
-
-      group = "西四命";
-
-    }
-
-
-    // ------------------------------
-    // 吉方及豐盛卦
-    // ------------------------------
+    if (eastGroup.includes(kua)) group = "東四命";
+    if (westGroup.includes(kua)) group = "西四命";
 
     const dir = directions[kua];
-
     const abundance = abundanceMap[kua];
 
+    // 顯示立春資訊
+    if (birthStr === lichun.date) {
+      if (lichun.displayTime) {
+        lichunInfo.innerText =
+          `立春時間：${lichun.displayTime}（UTC+8，來源：${lichun.source}）`;
+      } else {
+        lichunInfo.innerText =
+          `立春日期：${lichun.date}（備援資料沒有精確時間）`;
+      }
+    } else {
+      lichunInfo.innerText =
+        `該年立春：${lichun.date}` +
+        (lichun.displayTime ? ` ${lichun.displayTime.split(" ").slice(-1)[0]}` : "") +
+        `（來源：${lichun.source}）`;
+    }
 
-    // ------------------------------
-    // 立春時間顯示
-    // ------------------------------
+    let resultText =
+      `生肖：${zodiac}\n` +
+      `日柱天干：${dayStem}\n` +
+      `命卦：${group}-${kua}\n` +
+      `豐盛卦：${abundance}\n` +
+      `天醫：${dir.天醫}\n` +
+      `生氣：${dir.生氣}\n` +
+      `延年：${dir.延年}`;
 
+    if (sameDayWithoutBirthTime) {
+      resultText +=
+        "\n\n注意：出生日期恰逢立春。由於目前未輸入出生時分秒，" +
+        "無法精確判斷出生時是否已過交節時間；目前暫按立春當天已交節計算。";
+    }
 
-// 立春資訊顯示
+    if (lichun.source.includes("日期備援")) {
+      resultText +=
+        "\n\n注意：目前使用的備援資料只有立春日期，沒有精確交節時刻。";
+    }
 
-if (birthStr === lichunDate) {
-
-  if (lichun) {
-    // API 成功：顯示完整立春時間
-    lichunInfo.innerText =
-      `立春時間：${lichun.displayTime}`;
-  } else {
-    // API 失敗：至少顯示立春日期
-    lichunInfo.innerText =
-      `立春日期：${lichunDate}（時間資料暫時無法取得）`;
-  }
-
-} else {
-  lichunInfo.innerText = "";
-}
-
-
-    // ------------------------------
-    // 顯示計算結果
-    // ------------------------------
-
-    resultDiv.innerText =
-      `生肖：${zodiac}
-日柱天干：${dayStem}
-命卦：${group}-${kua}
-豐盛卦：${abundance}
-天醫：${dir.天醫}
-生氣：${dir.生氣}
-延年：${dir.延年}`;
-
+    resultDiv.innerText = resultText;
 
   } catch (error) {
-
-    resultDiv.innerText =
-      "計算發生錯誤：" + error.message;
-
+    resultDiv.innerText = "計算發生錯誤：" + error.message;
     console.error(error);
-
   } finally {
-
     button.disabled = false;
-
     button.innerText = "計算命卦";
-
   }
-
 }
 
+document.getElementById("calculateBtn")
+  .addEventListener("click", calculateMingua);
 </script>
-
 </body>
 </html>
