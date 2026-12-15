@@ -125,55 +125,80 @@
 // 1. 線上 API：取得立春日期及時間
 // ========================================
 
+
 async function getLichunInfo(year) {
 
-  const url =
-    `https://collect.xmwxxc.com/collect/solar_terms?name=立春&year=${year}`;
+  const sources = [
+    {
+      name: "GitHub Open Data",
+      fetch: async () => {
 
-  const response = await fetch(url);
+        if (year < 2020 || year > 2035) {
+          throw new Error("年份超出資料範圍");
+        }
 
-  if (!response.ok) {
-    throw new Error('立春 API 連線失敗');
+        const url =
+          "https://raw.githubusercontent.com/" +
+          "smallcolor/east-asian-calendar-open-data/" +
+          "main/data/solar-terms-2020-2035.json";
+
+        const json = await fetchJSON(url);
+
+        const item = json.items.find(
+          x =>
+            Number(x.year) === Number(year) &&
+            x.term_slug === "lichun"
+        );
+
+        if (!item || !item.cst_iso) {
+          throw new Error("找不到立春資料");
+        }
+
+        return parseCSTTime(
+          item.cst_iso,
+          "GitHub Open Data"
+        );
+      }
+    },
+
+    {
+      name: "Koyomi Days",
+      fetch: () => fetchLichunBackup1(year)
+    },
+
+    {
+      name: "星辰 API",
+      fetch: () => fetchLichunPrimary(year)
+    }
+  ];
+
+  const errors = [];
+
+  for (const source of sources) {
+
+    try {
+
+      console.log("嘗試資料來源：" + source.name);
+
+      const result = await source.fetch();
+
+      console.log("成功：" + source.name);
+
+      return result;
+
+    } catch (error) {
+
+      console.error(source.name, error);
+
+      errors.push(
+        source.name + "：" + error.message
+      );
+
+    }
+
   }
 
-  const json = await response.json();
-
-  if (
-    json.code !== 1 ||
-    !json.data ||
-    json.data.length === 0
-  ) {
-    throw new Error('找不到立春資料');
-  }
-
-  const time = json.data[0].jq_time;
-
-  // 解析 API 回傳格式：
-  // 2022年2月4日4時50分54秒
-
-  const match = time.match(
-    /(\d{4})年(\d{1,2})月(\d{1,2})日(\d{1,2})時(\d{1,2})分(\d{1,2})秒/
-  );
-
-  if (!match) {
-    throw new Error('立春時間格式錯誤：' + time);
-  }
-
-  const [, y, m, d, h, min, s] = match;
-
-  // 標準日期格式
-  const date =
-    `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-
-  // 顯示用時間
-  const displayTime =
-    `${y} 年 ${Number(m)} 月 ${Number(d)} 日 ` +
-    `${h.padStart(2, '0')}:${min.padStart(2, '0')}:${s.padStart(2, '0')}`;
-
-  return {
-    date: date,
-    time: displayTime
-  };
+  throw new Error(errors.join("\n"));
 }
 
 
